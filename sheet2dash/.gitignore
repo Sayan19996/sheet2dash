@@ -1,0 +1,8 @@
+node_modules
+dist
+build-viewer
+.wrangler
+.dev.vars
+functions/_lib/viewer-bundle.ts
+*.log
+.test-out

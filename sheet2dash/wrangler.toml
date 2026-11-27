@@ -1,0 +1,25 @@
+# Cloudflare Pages project config. Secrets are NOT stored here — set them with:
+#   npx wrangler pages secret put RAZORPAY_KEY_SECRET
+#   npx wrangler pages secret put RAZORPAY_WEBHOOK_SECRET
+#   npx wrangler pages secret put TOKEN_SECRET
+name = "sheet2dash"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Public Razorpay key id (rzp_live_... in production, rzp_test_... while testing)
+RAZORPAY_KEY_ID = ""
+# Prices in paise. ₹49 / ₹99 / ₹199
+PRICE_PIVOT = "4900"
+PRICE_SLICER = "9900"
+PRICE_PREMIUM = "19900"
+# How long a paid download link stays valid, in minutes
+TOKEN_TTL_MINUTES = "120"
+
+# Optional: bind a KV namespace called ORDERS to keep a record of paid orders
+# (written by both /api/verify and the webhook). Create it with
+#   npx wrangler kv namespace create ORDERS
+# and paste the id here.
+# [[kv_namespaces]]
+# binding = "ORDERS"
+# id = "<your-kv-id>"
