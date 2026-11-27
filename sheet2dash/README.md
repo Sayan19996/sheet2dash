@@ -34,6 +34,12 @@ npm run pages:dev                   # http://127.0.0.1:8788  (UI + API, mock pay
 npm test                            # parser, engine, pivot totals, tokens, Razorpay HMAC
 ```
 
+## Search engine indexing
+
+The deployed landing page includes a canonical URL, social metadata, and WebApplication structured data. `public/robots.txt` allows crawling of public pages and points crawlers to `public/sitemap.xml`; the sitemap lists the canonical homepage. If you connect a custom domain, update the canonical and social URLs in `index.html` and the sitemap URL in both files before deploying.
+
+To request indexing, add the production URL to [Google Search Console](https://search.google.com/search-console/), complete its ownership verification, submit `https://sheet2dash-442.pages.dev/sitemap.xml`, and use URL Inspection to request indexing of the homepage. Google decides whether and when to index a site; submission is not a guarantee of inclusion or ranking.
+
 For hot-reload UI work, run `npm run pages:dev` in one terminal and `npm run dev` in another (Vite proxies `/api` to 8788).
 
 ## Go live on Cloudflare Pages

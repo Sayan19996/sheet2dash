@@ -252,7 +252,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
               </div>
               <div className="hero-main-copy">
                 <p className="hero-eyebrow">YOUR DATA, REIMAGINED</p>
-                <h1 id="landing-title">Made to <span>make data</span> meaningful.</h1>
+                <h1 id="landing-title">Turn <span>Excel &amp; CSV</span> into meaningful dashboards.</h1>
                 <p className="hero-description">Turn Excel and CSV files into beautiful, interactive dashboards—no formulas, no setup, no data upload.</p>
                 <div className="hero-actions">
                   <button type="button" className="landing-button landing-button-primary" disabled={loading} onClick={chooseFile}>
