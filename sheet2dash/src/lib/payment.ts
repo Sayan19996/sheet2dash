@@ -10,6 +10,7 @@ export interface PayConfig {
   mock: boolean;
   keyId: string;
   ready: boolean;
+  assistantReady?: boolean;
   plans: PlanInfo[];
 }
 export interface Grant {

@@ -11,6 +11,7 @@ import { DashboardView } from './dashboards/DashboardView';
 import type { ThemeName } from './lib/theme';
 import { tokensFor } from './lib/theme';
 import { Button, Icon, Select, Spinner } from './components/ui';
+import { DashboardAssistant } from './components/DashboardAssistant';
 import { FALLBACK_PLANS, PaymentCancelled, cachedGrant, getConfig, purchase, recover, rupees } from './lib/payment';
 import type { Grant, PayConfig } from './lib/payment';
 import { fmtDate } from './lib/format';
@@ -154,6 +155,7 @@ export default function App() {
           <main className="workspace-dashboard-main">
             <DashboardView ds={ds} type={type} states={states} setStates={(fn) => setStates((s) => (s ? fn(s) : s))} preview theme={theme} setTheme={setTheme} onModel={onModel} />
           </main>
+          <DashboardAssistant ds={ds} dashboardType={type} setDashboardType={setType} states={states} setStates={(next) => setStates(next)} theme={theme} setTheme={setTheme} assistantReady={pay.assistantReady} />
           <Footer />
           {downloadOpen && <DownloadModal ds={ds} type={type} states={states} theme={theme} pay={pay} model={() => modelRef.current} onClose={() => setDownloadOpen(false)} />}
         </div>
@@ -236,7 +238,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
                 <p>Bring your spreadsheet. Leave with a story your whole team can understand.</p>
                 <div className="hero-aside-note">
                   <Icon name="shield" />
-                  <span>Your data stays on your device.</span>
+                  <span>Your spreadsheet rows stay on your device.</span>
                 </div>
               </div>
               <div className="hero-art-wrap" aria-hidden="true">
@@ -253,7 +255,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
               <div className="hero-main-copy">
                 <p className="hero-eyebrow">YOUR DATA, REIMAGINED</p>
                 <h1 id="landing-title">Turn <span>Excel &amp; CSV</span> into meaningful dashboards.</h1>
-                <p className="hero-description">Turn Excel and CSV files into beautiful, interactive dashboards—no formulas, no setup, no data upload.</p>
+                <p className="hero-description">Turn Excel and CSV files into beautiful, interactive dashboards—no formulas, no setup, no spreadsheet upload.</p>
                 <div className="hero-actions">
                   <button type="button" className="landing-button landing-button-primary" disabled={loading} onClick={chooseFile}>
                     {loading ? <Spinner /> : 'Build my dashboard'}
@@ -263,7 +265,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
                     Explore sample
                   </button>
                 </div>
-                <p className="hero-reassurance"><Icon name="check" /> Free preview · Private by design</p>
+                <p className="hero-reassurance"><Icon name="check" /> Free preview · Your file stays local</p>
               </div>
             </div>
 
@@ -329,7 +331,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
               <h2 id="process-title">Your next “aha” is three steps away.</h2>
             </div>
             <div className="process-steps">
-              <article><span>01</span><h3>Bring your data</h3><p>Choose an Excel or CSV file. It is parsed locally—never sent to a server.</p></article>
+              <article><span>01</span><h3>Bring your data</h3><p>Choose an Excel or CSV file. It is parsed locally and never uploaded.</p></article>
               <article><span>02</span><h3>Make it yours</h3><p>Pick a dashboard, explore charts, apply filters, and follow the insights.</p></article>
               <article><span>03</span><h3>Take it with you</h3><p>Download an interactive HTML dashboard, an Excel report, and a PDF.</p></article>
             </div>
@@ -372,7 +374,7 @@ function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) =
             </div>
             <div className="landing-faq-grid">
               {[
-                ['Does my spreadsheet get uploaded?', 'No. Your file is read and processed inside your browser. The server handles payments and the paid viewer only.'],
+                ['Does my spreadsheet get uploaded?', 'No. Your file and rows stay in your browser. If you opt into the AI assistant, your prompt and limited dashboard metadata are sent to Google Gemini; rows and cell values are not included automatically.'],
                 ['Can I try before paying?', 'Yes. Build and explore a complete dashboard preview for free. Payment is only needed to unlock downloads.'],
                 ['What files are supported?', 'Excel .xlsx and .xlsm files, plus CSV and TSV. Files can be up to 30 MB and 300,000 rows.'],
               ].map(([q, a]) => (
@@ -687,7 +689,7 @@ function DownloadModal({ ds, type, states, theme, pay, model, onClose }: { ds: D
           )}
         </div>
         <p className="mt-4 text-center text-[11px] text-ink2">
-          Your data stays on this device. By paying you agree to the <a href="#/terms" target="_blank" rel="noreferrer" className="underline">Terms</a> and <a href="#/refund" target="_blank" rel="noreferrer" className="underline">Refund policy</a>.
+          Your spreadsheet rows stay on this device. Optional AI chat sends your prompt and limited dashboard metadata to Google Gemini only after consent. By paying you agree to the <a href="#/terms" target="_blank" rel="noreferrer" className="underline">Terms</a> and <a href="#/refund" target="_blank" rel="noreferrer" className="underline">Refund policy</a>.
         </p>
       </div>
     </div>

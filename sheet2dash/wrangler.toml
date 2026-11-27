@@ -2,6 +2,7 @@
 #   npx wrangler pages secret put RAZORPAY_KEY_SECRET
 #   npx wrangler pages secret put RAZORPAY_WEBHOOK_SECRET
 #   npx wrangler pages secret put TOKEN_SECRET
+#   npx wrangler pages secret put GEMINI_API_KEY
 name = "sheet2dash"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
@@ -15,6 +16,15 @@ PRICE_SLICER = "9900"
 PRICE_PREMIUM = "19900"
 # How long a paid download link stays valid, in minutes
 TOKEN_TTL_MINUTES = "120"
+
+[[ratelimits]]
+name = "CHAT_RATE_LIMITER"
+# Use a namespace ID that is unique in your Cloudflare account.
+namespace_id = "27112026"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
 
 # Optional: bind a KV namespace called ORDERS to keep a record of paid orders
 # (written by both /api/verify and the webhook). Create it with

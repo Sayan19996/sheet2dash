@@ -17,7 +17,7 @@ export function LegalPage({ page }: { page: Page }) {
         <h2>The Service</h2>
         <p>{s.name} lets you upload a spreadsheet, preview dashboards built from it in your browser for free, and pay to download those dashboards as HTML, Excel and PDF files. Prices are shown in Indian Rupees before payment.</p>
         <h2>Your data</h2>
-        <p>Files are processed inside your browser. We do not receive, store or view the contents of your files. You are responsible for having the right to use the data you upload.</p>
+        <p>Spreadsheet files and rows are processed inside your browser and are not uploaded to our servers. If you choose to use the AI assistant, your prompt and limited dashboard metadata are sent to Google Gemini after you consent. You are responsible for having the right to use the data you process and any information you enter into the assistant.</p>
         <h2>Payments</h2>
         <p>Payments are processed by Razorpay. Each payment unlocks the download of one dashboard type for the data and settings on screen at the time of payment. Download links are valid for a limited time; you can restore them for 7 days using your payment ID.</p>
         <h2>Acceptable use</h2>
@@ -32,7 +32,8 @@ export function LegalPage({ page }: { page: Page }) {
       <>
         <p>{s.businessName} respects your privacy. This policy explains what we collect when you use {s.name}.</p>
         <h2>Spreadsheet data</h2>
-        <p>Your spreadsheets are read and processed entirely in your browser. Their contents are never sent to our servers.</p>
+        <p>Your spreadsheet file and rows are read and processed entirely in your browser and are not uploaded to our servers. If you opt into the AI assistant, your chat prompts, spreadsheet column names and data types, and current dashboard settings are sent through our Cloudflare Function to Google Gemini so it can suggest dashboard changes. Spreadsheet rows and unique cell values are not included automatically, but any information you type into a prompt is sent. The assistant does not store chat history on our servers.</p>
+        <p>The assistant uses Google's Gemini API free tier, whose terms may allow submitted prompts to be used to improve Google products. Do not send sensitive information through the assistant. Google's privacy terms apply to information sent to Gemini.</p>
         <h2>Payment data</h2>
         <p>When you pay, Razorpay collects your payment details and contact information under its own privacy policy. We receive the order ID, payment ID, amount, status, and the email or phone number you gave Razorpay, which we keep to provide support and meet legal obligations.</p>
         <h2>Technical data</h2>

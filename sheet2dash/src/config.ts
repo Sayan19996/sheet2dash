@@ -7,5 +7,5 @@ export const SITE = {
   phone: '+91 00000 00000',
   address: 'Your registered address, City, State, PIN',
   jurisdiction: 'India',
-  lastUpdated: '25 November 2026',
+  lastUpdated: '27 November 2026',
 };

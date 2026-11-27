@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseNumber, parseDate, buildDataset, detectHeaderRow } from '../src/lib/schema';
-import { applyFilters, getDim, getMeasure, grouped, measurer, pivot, total, pickMeasure, pickDims } from '../src/lib/engine';
+import { applyFilters, getDim, getMeasure, grouped, measurer, pivot, total, pickMeasure, pickDims, listDims } from '../src/lib/engine';
 import { fmtNumber } from '../src/lib/format';
 import { sampleSheet } from '../src/lib/sample';
 import { hmacHex, safeEqual, signToken, verifyToken } from '../functions/_lib/crypto';
+import { onRequestPost as assistantRequest } from '../functions/api/assistant';
+import { applyAssistantPlan, buildAssistantContext } from '../src/lib/assistant';
+import { defaultStates } from '../src/dashboards/state';
 
 test('parseNumber handles Indian formats, currency, negatives and percent', () => {
   assert.equal(parseNumber('₹1,23,456.50')?.value, 123456.5);
@@ -132,4 +135,84 @@ test('currency is picked up from the column name', () => {
   const { dataset } = buildDataset({ name: 'S', grid }, 'f.csv', 0);
   assert.equal(dataset.columns[1].currency, '₹');
   assert.equal(dataset.columns[2].currency, undefined);
+});
+
+test('assistant context includes schema and settings but never spreadsheet rows or cell values', () => {
+  const { dataset } = buildDataset(sampleSheet(), 'private-sales.xlsx', 0);
+  const context = buildAssistantContext(dataset, 'premium', defaultStates(dataset));
+  const serialized = JSON.stringify(context);
+  assert.equal(serialized.includes('private-sales.xlsx'), false);
+  assert.equal(serialized.includes('West'), false);
+  assert.equal(serialized.includes('North'), false);
+  assert.ok(context.columns.some((column) => column.name === 'Region'));
+});
+
+test('assistant applies valid filter settings and rejects unknown filter values', () => {
+  const { dataset } = buildDataset(sampleSheet(), 'sample.xlsx', 0);
+  const states = defaultStates(dataset);
+  const region = listDims(dataset).find((dimension) => dimension.label === 'Region')!;
+  const revenue = dataset.columns.find((column) => column.name === 'Revenue')!;
+  const plan = {
+    reply: 'Updated the sales view.',
+    changes: {
+      dashboardType: 'slicer' as const,
+      measureId: `m:${revenue.index}`,
+      aggregation: 'sum' as const,
+      timeGrain: 'month' as const,
+      filters: [{ dimensionId: region.id, values: ['West'] }],
+    },
+  };
+  const applied = applyAssistantPlan(dataset, 'premium', states, 'light', plan);
+  assert.equal(applied.dashboardType, 'slicer');
+  assert.equal(applied.states.slicer.measure, `m:${revenue.index}`);
+  assert.deepEqual(applied.states.slicer.filters[region.id], ['West']);
+  assert.equal(applied.states.slicer.bucket, 'month');
+  assert.deepEqual(applied.errors, []);
+
+  const invalid = applyAssistantPlan(dataset, 'slicer', applied.states, 'light', {
+    reply: 'Applied.',
+    changes: { filters: [{ dimensionId: region.id, values: ['not a real region'] }] },
+  });
+  assert.deepEqual(invalid.states.slicer.filters[region.id], []);
+  assert.ok(invalid.errors.some((error) => error.includes('was not found')));
+});
+
+test('assistant endpoint keeps the Gemini key server-side and sends only bounded context', async () => {
+  const { dataset } = buildDataset(sampleSheet(), 'private-sales.xlsx', 0);
+  const context = buildAssistantContext(dataset, 'premium', defaultStates(dataset));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    assert.equal(new URL(String(input)).hostname, 'generativelanguage.googleapis.com');
+    assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-secret');
+    assert.equal(String(input).includes('test-secret'), false);
+    const sent = JSON.parse(String(init?.body));
+    const serialized = JSON.stringify(sent);
+    assert.equal(serialized.includes('private-sales.xlsx'), false);
+    assert.equal(serialized.includes('West'), false);
+    assert.equal(serialized.includes('North'), false);
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Updated.', changes: { theme: 'dark' } }) }] } }],
+    }), { status: 200 });
+  };
+  try {
+    const request = new Request('https://sheet2dash.test/api/assistant', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.1' },
+      body: JSON.stringify({ message: 'Switch to dark mode', context, history: [] }),
+    });
+    const response = await assistantRequest({
+      request,
+      env: {
+        RAZORPAY_KEY_ID: '',
+        RAZORPAY_KEY_SECRET: '',
+        TOKEN_SECRET: '',
+        GEMINI_API_KEY: 'test-secret',
+        CHAT_RATE_LIMITER: { limit: async () => ({ success: true }) },
+      },
+    } as Parameters<typeof assistantRequest>[0]);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { plan: { reply: 'Updated.', changes: { theme: 'dark' } } });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

@@ -28,11 +28,21 @@ Known limit: the Excel and PDF files are built in the browser from data the user
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars      # set TOKEN_SECRET (32+ chars) and MOCK_PAYMENTS=true
+cp .dev.vars.example .dev.vars      # set TOKEN_SECRET, GEMINI_API_KEY and MOCK_PAYMENTS=true
 npm run build
 npm run pages:dev                   # http://127.0.0.1:8788  (UI + API, mock payments)
 npm test                            # parser, engine, pivot totals, tokens, Razorpay HMAC
 ```
+
+## Dashboard assistant
+
+The optional dashboard chat uses Google's Gemini 3.5 Flash-Lite free tier. Create a key at [Google AI Studio](https://aistudio.google.com/apikey), then set it as a Cloudflare Pages secret (never add it to source code or browser settings):
+
+```bash
+npx wrangler pages secret put GEMINI_API_KEY --project-name sheet2dash
+```
+
+The API is proxied through `/api/assistant`, uses a per-IP Cloudflare rate limit, and applies only validated dashboard-setting changes. The rate-limit namespace ID in `wrangler.toml` must be unique in your Cloudflare account; change it if already in use. Before the first request, users must consent to sending their prompt, column names/types, and dashboard settings to Google. Spreadsheet rows and unique values are not included in the assistant context. Google's free-tier terms may allow submitted prompts to be used to improve its products; users should not include sensitive information. Free-tier availability and request limits are controlled by Google and may change.
 
 ## Search engine indexing
 
