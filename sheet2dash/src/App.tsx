@@ -119,39 +119,44 @@ export default function App() {
   if (stage === 'dash' && ds && states) {
     const plan = pay.plans.find((p) => p.plan === type) ?? FALLBACK_PLANS.find((p) => p.plan === type)!;
     return (
-      <div className={theme === 'dark' ? 'dark bg-[#0b0b0b]' : ''}>
-        <header className="no-print sticky top-0 z-30 border-b border-black/10 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-[#141414]/90">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
-            <Logo onClick={() => setStage('home')} />
-            <span className="hidden max-w-[220px] truncate text-xs text-ink2 md:inline dark:text-[#9c9c9c]" title={ds.fileName}>
-              {ds.fileName} · {ds.rows.length.toLocaleString('en-IN')} rows
-            </span>
-            <nav className="order-3 flex w-full gap-1 overflow-x-auto sm:order-none sm:mx-auto sm:w-auto" aria-label="Dashboard type">
+      <div className={`workspace-page${theme === 'dark' ? ' workspace-page-dark dark' : ''}`}>
+        <div className="workspace-frame">
+          <header className="no-print sticky top-0 z-30 workspace-header">
+            <div className="workspace-header-inner dashboard-header-inner">
+              <div className="workspace-brand-group">
+                <Logo onClick={() => setStage('home')} />
+                <span className="workspace-file-meta" title={ds.fileName}>
+                  {ds.fileName} · {ds.rows.length.toLocaleString('en-IN')} rows
+                </span>
+              </div>
+              <nav className="workspace-dashboard-nav" aria-label="Dashboard type">
               {(['pivot', 'slicer', 'premium'] as DashboardType[]).map((t) => {
                 const p = pay.plans.find((x) => x.plan === t);
                 return (
-                  <button key={t} type="button" onClick={() => setType(t)} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${type === t ? 'bg-brand-700 text-white' : 'text-ink2 hover:bg-black/5 dark:text-[#9c9c9c] dark:hover:bg-white/10'}`}>
+                  <button key={t} type="button" onClick={() => setType(t)} className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition ${type === t ? 'bg-brand-700 text-white' : 'text-ink2 hover:bg-black/5 dark:text-[#9c9c9c] dark:hover:bg-white/10'}`}>
                     <Icon name={TYPE_META[t].icon} />
                     {TYPE_META[t].title.replace(' Dashboard', '').replace('Premium Interactive', 'Premium')}
                     {p && <span className={`rounded px-1 text-[10px] ${type === t ? 'bg-white/20' : 'bg-black/5 dark:bg-white/10'}`}>{rupees(p.amount)}</span>}
                   </button>
                 );
               })}
-            </nav>
-            <div className="ml-auto flex items-center gap-2 sm:ml-0">
-              <Button size="sm" variant="ghost" onClick={() => setStage('review')}>
-                Edit columns
-              </Button>
-              <Button variant="primary" onClick={() => setDownloadOpen(true)}>
-                <Icon name="download" /> Download · {rupees(plan.amount)}
-              </Button>
+              </nav>
+              <div className="workspace-actions">
+                <Button size="sm" variant="ghost" onClick={() => setStage('review')}>
+                  Edit columns
+                </Button>
+                <Button variant="primary" onClick={() => setDownloadOpen(true)}>
+                  <Icon name="download" /> Download · {rupees(plan.amount)}
+                </Button>
+              </div>
             </div>
-          </div>
-        </header>
-        <div className="mx-auto max-w-[1600px]">
-          <DashboardView ds={ds} type={type} states={states} setStates={(fn) => setStates((s) => (s ? fn(s) : s))} preview theme={theme} setTheme={setTheme} onModel={onModel} />
+          </header>
+          <main className="workspace-dashboard-main">
+            <DashboardView ds={ds} type={type} states={states} setStates={(fn) => setStates((s) => (s ? fn(s) : s))} preview theme={theme} setTheme={setTheme} onModel={onModel} />
+          </main>
+          <Footer />
+          {downloadOpen && <DownloadModal ds={ds} type={type} states={states} theme={theme} pay={pay} model={() => modelRef.current} onClose={() => setDownloadOpen(false)} />}
         </div>
-        {downloadOpen && <DownloadModal ds={ds} type={type} states={states} theme={theme} pay={pay} model={() => modelRef.current} onClose={() => setDownloadOpen(false)} />}
       </div>
     );
   }
@@ -429,17 +434,26 @@ function ReviewStep(p: {
   };
   const typeLabel: Record<ColType, string> = { number: 'Number (measure)', date: 'Date', string: 'Text (category)' };
   return (
-    <div className="min-h-screen bg-[#f6f7f9]">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-        <Logo onClick={p.onBack} />
-        <Button variant="ghost" onClick={p.onBack}>
-          <Icon name="back" /> Choose another file
-        </Button>
-      </header>
-      <main className="mx-auto max-w-5xl px-5 pb-16">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Check your columns</h1>
-        <p className="mt-1 text-sm text-ink2">We detected the types below. Fix anything that looks wrong, then build your dashboard.</p>
-        <div className="mt-5 flex flex-wrap items-end gap-4 rounded-xl border border-black/10 bg-white p-4">
+    <div className="workspace-page">
+      <div className="workspace-frame">
+        <header className="workspace-header no-print">
+          <div className="workspace-header-inner review-header-inner">
+            <div className="workspace-brand-group">
+              <Logo onClick={p.onBack} />
+              <span className="workspace-step-label">01 / DATA CHECK</span>
+            </div>
+            <Button className="workspace-back-button" variant="ghost" onClick={p.onBack}>
+              <Icon name="back" /> Choose another file
+            </Button>
+          </div>
+        </header>
+        <main className="review-main">
+          <div className="review-heading">
+            <span className="section-index">CHECK YOUR SPREADSHEET</span>
+            <h1>Make sure everything looks right.</h1>
+            <p>We detected your columns and data types. Review them, make any fixes, then create the dashboard.</p>
+          </div>
+          <div className="review-toolbar">
           {p.sheets.length > 1 && (
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-ink2">Sheet</span>
@@ -450,24 +464,24 @@ function ReviewStep(p: {
             <span className="mb-1 block text-xs font-medium text-ink2">Header row</span>
             <input type="number" min={1} max={50} value={p.headerRow + 1} onChange={(e) => p.setHeaderRow(Math.max(0, Math.min(49, Number(e.target.value) - 1)))} className="h-9 w-24 rounded-lg border border-black/10 px-2.5 text-sm" />
           </label>
-          <div className="text-sm text-ink2">
+          <div className="review-data-count">
             <b className="text-ink">{ds.rows.length.toLocaleString('en-IN')}</b> rows · <b className="text-ink">{ds.columns.length}</b> columns
           </div>
-          <div className="ml-auto">
+          <div className="review-toolbar-action">
             <Button variant="primary" size="lg" onClick={p.onContinue} disabled={!ds.rows.length}>
               Build dashboard →
             </Button>
           </div>
         </div>
         {p.notes.map((n) => (
-          <p key={n} className="mt-3 flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">
+          <p key={n} className="review-note mt-3 flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">
             <Icon name="info" /> {n}
           </p>
         ))}
-        {!ds.columns.some((c) => c.type === 'number') && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">No number columns found — dashboards will count rows. If a column like Amount shows as Text, change it to Number below.</p>}
-        {p.error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-[#b42324]">{p.error}</p>}
-        <div className="mt-4 overflow-hidden rounded-xl border border-black/10 bg-white">
-          <table className="w-full text-sm">
+        {!ds.columns.some((c) => c.type === 'number') && <p className="review-warning mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">No number columns found — dashboards will count rows. If a column like Amount shows as Text, change it to Number below.</p>}
+        {p.error && <p className="review-error mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-[#b42324]">{p.error}</p>}
+        <div className="review-table-wrap">
+          <table className="review-table w-full text-sm">
             <thead className="bg-black/[0.03] text-left text-xs text-ink2">
               <tr>
                 <th className="px-4 py-2 font-semibold">Column</th>
@@ -494,7 +508,9 @@ function ReviewStep(p: {
             </tbody>
           </table>
         </div>
-      </main>
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }

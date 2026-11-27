@@ -26,8 +26,8 @@ export function DashboardView({ ds, type, states, setStates, preview, theme, set
       setStates((s) => ({ ...s, [k]: { ...s[k], ...p } }));
   return (
     <DashContext.Provider value={{ preview, theme, tokens, setTheme, onModel }}>
-      <div className={theme === 'dark' ? 'dark' : ''}>
-        <div className="min-h-full bg-[#f6f7f9] p-4 text-ink sm:p-6 dark:bg-[#0b0b0b] dark:text-[#efefef]">
+      <div className={`dashboard-canvas${theme === 'dark' ? ' dashboard-canvas-dark dark' : ''}`}>
+        <div className="dashboard-content text-ink dark:text-[#efefef]">
           {type === 'pivot' && <PivotDashboard key="pivot" ds={ds} state={states.pivot} set={setFor('pivot')} />}
           {type === 'slicer' && <SlicerDashboard key="slicer" ds={ds} state={states.slicer} set={setFor('slicer')} />}
           {type === 'premium' && <PremiumDashboard key="premium" ds={ds} state={states.premium} set={setFor('premium')} />}
