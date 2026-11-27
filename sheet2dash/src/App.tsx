@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 import { buildDataset, detectHeaderRow } from './lib/schema';
 import type { RawSheet } from './lib/schema';
 import type { ColType, Dataset, DashboardType, ExportModel } from './lib/types';
@@ -199,138 +199,199 @@ function Logo({ onClick }: { onClick?: () => void }) {
 function Home({ onFile, onSample, loading, error, plans }: { onFile: (f: File) => void; onSample: () => void; loading: boolean; error: string | null; plans: PayConfig['plans'] }) {
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const chooseFile = () => input.current?.click();
+  const dropFile = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDrag(false);
+    const f = e.dataTransfer.files[0];
+    if (f) onFile(f);
+  };
+
   return (
-    <div className="min-h-screen bg-[#f6f7f9]">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <Logo />
-        <a href="#pricing" className="text-sm text-ink2 hover:text-ink">
-          Pricing
-        </a>
-      </header>
-      <main className="mx-auto max-w-6xl px-5">
-        <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.05fr_1fr] lg:py-16">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">Turn any Excel sheet into a dashboard in 10 seconds.</h1>
-            <p className="mt-4 max-w-xl text-lg text-ink2">Upload a file and get a pivot table dashboard, a slicer dashboard with multi-select filters, or a premium interactive dashboard. No formulas, no Power BI, no setup.</p>
-            <ul className="mt-6 space-y-2 text-sm text-ink">
-              <li className="flex items-center gap-2">
-                <Icon name="shield" className="h-4 w-4 text-brand-600" /> Your file never leaves your computer — everything runs in your browser
-              </li>
-              <li className="flex items-center gap-2">
-                <Icon name="check" className="h-4 w-4 text-brand-600" /> Free preview. Pay only when you download.
-              </li>
-              <li className="flex items-center gap-2">
-                <Icon name="download" className="h-4 w-4 text-brand-600" /> Get an offline interactive dashboard, an Excel report and a PDF
-              </li>
-            </ul>
-          </div>
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              const f = e.dataTransfer.files[0];
-              if (f) onFile(f);
-            }}
-            className={`rounded-2xl border-2 border-dashed bg-white p-8 text-center shadow-sm transition ${drag ? 'border-brand-500 bg-brand-50' : 'border-black/15'}`}
-          >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">{loading ? <Spinner /> : <Icon name="upload" className="h-6 w-6" />}</div>
-            <h2 className="mt-4 text-lg font-semibold text-ink">{loading ? 'Reading your file…' : 'Drop your Excel or CSV file here'}</h2>
-            <p className="mt-1 text-sm text-ink2">.xlsx, .xlsm or .csv · up to 30 MB · up to 3 lakh rows</p>
-            <input ref={input} type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.xls" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <Button variant="primary" size="lg" disabled={loading} onClick={() => input.current?.click()}>
-                Choose file
-              </Button>
-              <Button size="lg" disabled={loading} onClick={onSample}>
-                Try sample data
-              </Button>
-            </div>
-            {error && (
-              <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-[#b42324]">
-                {error}
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section id="pricing" className="py-10">
-          <h2 className="text-2xl font-semibold tracking-tight text-ink">Three dashboards. Pay per download.</h2>
-          <p className="mt-1 text-ink2">Preview everything for free. Each download includes an offline interactive HTML file, an Excel report with charts, and a PDF.</p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {(['pivot', 'slicer', 'premium'] as DashboardType[]).map((t) => {
-              const p = plans.find((x) => x.plan === t);
-              const meta = TYPE_META[t];
-              return (
-                <div key={t} className={`rounded-2xl border bg-white p-5 ${t === 'premium' ? 'border-brand-500 ring-2 ring-brand-100' : 'border-black/10'}`}>
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                      <Icon name={meta.icon} />
-                    </span>
-                    {t === 'premium' && <span className="rounded-full bg-brand-700 px-2 py-0.5 text-[11px] font-semibold text-white">Most complete</span>}
-                  </div>
-                  <h3 className="mt-3 font-semibold text-ink">{meta.title}</h3>
-                  <p className="mt-1 text-sm text-ink2">{meta.blurb}</p>
-                  <div className="mt-4 text-3xl font-semibold text-ink">
-                    {p ? rupees(p.amount) : ''}
-                    <span className="text-sm font-normal text-ink2"> / download</span>
-                  </div>
-                  <ul className="mt-4 space-y-1.5 text-sm text-ink">
-                    {meta.features.map((f) => (
-                      <li key={f} className="flex gap-2">
-                        <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
+    <div className="landing-page" id="home">
+      <div className="landing-frame">
+        <header className="landing-header">
+          <Logo />
+          <nav className="landing-nav" aria-label="Main navigation">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#pricing">Pricing</a>
+          </nav>
+          <button type="button" className="landing-nav-cta" onClick={chooseFile}>
+            Start with a file <Icon name="upload" />
+          </button>
+        </header>
+        <main>
+          <section className="landing-hero" aria-labelledby="landing-title">
+            <div className="landing-hero-grid">
+              <div className="hero-aside">
+                <span className="hero-number">01</span>
+                <h2>From rows and columns to real clarity.</h2>
+                <p>Bring your spreadsheet. Leave with a story your whole team can understand.</p>
+                <div className="hero-aside-note">
+                  <Icon name="shield" />
+                  <span>Your data stays on your device.</span>
                 </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="grid gap-6 py-10 md:grid-cols-3">
-          {[
-            ['Is my data uploaded anywhere?', 'No. The file is read inside your browser. Only the payment goes to our server and Razorpay — never your data.'],
-            ['What do I get when I pay?', 'Three files of the dashboard you chose: an interactive HTML file that works offline (filters, slicers and drill-down keep working), an Excel report with tables and charts, and a PDF.'],
-            ['What files work best?', 'One table per sheet with a single header row: dates, categories (region, product, customer…) and numbers (sales, quantity…). We skip title rows and "Total" rows automatically.'],
-          ].map(([q, a]) => (
-            <div key={q}>
-              <h3 className="font-semibold text-ink">{q}</h3>
-              <p className="mt-1 text-sm text-ink2">{a}</p>
+              </div>
+              <div className="hero-art-wrap" aria-hidden="true">
+                <div className="hero-art-note">
+                  <strong>Less spreadsheet.</strong>
+                  <span>More “aha!” moments.</span>
+                </div>
+                <img src="/hero-illustration.svg" alt="" className="hero-art" />
+                <div className="hero-art-stat">
+                  <span className="hero-stat-dot" />
+                  <span><strong>One file</strong><small>Countless insights</small></span>
+                </div>
+              </div>
+              <div className="hero-main-copy">
+                <p className="hero-eyebrow">YOUR DATA, REIMAGINED</p>
+                <h1 id="landing-title">Made to <span>make data</span> meaningful.</h1>
+                <p className="hero-description">Turn Excel and CSV files into beautiful, interactive dashboards—no formulas, no setup, no data upload.</p>
+                <div className="hero-actions">
+                  <button type="button" className="landing-button landing-button-primary" disabled={loading} onClick={chooseFile}>
+                    {loading ? <Spinner /> : 'Build my dashboard'}
+                    {!loading && <span aria-hidden="true">↗</span>}
+                  </button>
+                  <button type="button" className="landing-button landing-button-secondary" disabled={loading} onClick={onSample}>
+                    Explore sample
+                  </button>
+                </div>
+                <p className="hero-reassurance"><Icon name="check" /> Free preview · Private by design</p>
+              </div>
             </div>
-          ))}
-        </section>
-      </main>
-      <Footer />
+
+            <div
+              className={`landing-dropzone${drag ? ' is-dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDrag(true);
+              }}
+              onDragLeave={(e) => {
+                if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) setDrag(false);
+              }}
+              onDrop={dropFile}
+              aria-describedby="upload-hint"
+            >
+              <input ref={input} type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+              <div className="dropzone-copy">
+                <span className="dropzone-icon">{loading ? <Spinner /> : <Icon name="upload" />}</span>
+                <span>
+                  <strong>{loading ? 'Reading your file…' : drag ? 'Drop it like it’s hot' : 'Have a spreadsheet ready?'}</strong>
+                  <small id="upload-hint">{loading ? 'Your file is being read locally in your browser.' : 'Drop it here or choose a file · .xlsx, .xlsm or .csv · up to 30 MB'}</small>
+                </span>
+              </div>
+              <button type="button" className="landing-button landing-button-upload" disabled={loading} onClick={chooseFile}>
+                Choose a file
+              </button>
+              {error && <p role="alert" className="landing-upload-error">{error}</p>}
+            </div>
+            <div className="hero-bottom-note"><span /> No account needed <span /> Your file never leaves your browser <span /> Ready in seconds</div>
+          </section>
+
+          <section id="features" className="landing-section landing-featured" aria-labelledby="features-title">
+            <div className="landing-section-heading">
+              <span className="section-index">02 / PICK YOUR POINT OF VIEW</span>
+              <h2 id="features-title">Three ways to see the whole picture.</h2>
+              <p>Start with the same spreadsheet. Find the view that brings your next decision into focus.</p>
+            </div>
+            <div className="landing-feature-grid">
+              {(['pivot', 'slicer', 'premium'] as DashboardType[]).map((t, i) => {
+                const meta = TYPE_META[t];
+                return (
+                  <article key={t} className={`landing-feature-card feature-card-${i + 1}`}>
+                    <div className="feature-card-top">
+                      <span className="feature-icon"><Icon name={meta.icon} /></span>
+                      <span className="feature-card-number">0{i + 1}</span>
+                    </div>
+                    <h3>{meta.title}</h3>
+                    <p>{meta.blurb}</p>
+                    <ul>
+                      {meta.features.slice(0, 3).map((feature) => (
+                        <li key={feature}><Icon name="check" />{feature}</li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <section id="how-it-works" className="landing-process" aria-labelledby="process-title">
+            <div className="landing-section-heading process-heading">
+              <span className="section-index">03 / A SIMPLE WORKFLOW</span>
+              <h2 id="process-title">Your next “aha” is three steps away.</h2>
+            </div>
+            <div className="process-steps">
+              <article><span>01</span><h3>Bring your data</h3><p>Choose an Excel or CSV file. It is parsed locally—never sent to a server.</p></article>
+              <article><span>02</span><h3>Make it yours</h3><p>Pick a dashboard, explore charts, apply filters, and follow the insights.</p></article>
+              <article><span>03</span><h3>Take it with you</h3><p>Download an interactive HTML dashboard, an Excel report, and a PDF.</p></article>
+            </div>
+          </section>
+
+          <section id="pricing" className="landing-section landing-pricing" aria-labelledby="pricing-title">
+            <div className="landing-section-heading">
+              <span className="section-index">04 / PREVIEW FIRST</span>
+              <h2 id="pricing-title">The insight is free. Pay to take it with you.</h2>
+              <p>Explore every dashboard before you buy. Each download includes HTML, Excel, and PDF versions.</p>
+            </div>
+            <div className="landing-pricing-grid">
+              {(['pivot', 'slicer', 'premium'] as DashboardType[]).map((t) => {
+                const p = plans.find((x) => x.plan === t);
+                const meta = TYPE_META[t];
+                return (
+                  <article key={t} className={`landing-price-card${t === 'premium' ? ' is-featured' : ''}`}>
+                    <div className="price-card-top">
+                      <span className="feature-icon"><Icon name={meta.icon} /></span>
+                      {t === 'premium' && <span className="price-badge">Most complete</span>}
+                    </div>
+                    <h3>{meta.title}</h3>
+                    <p className="price-description">{meta.blurb}</p>
+                    <div className="price-amount">{p ? rupees(p.amount) : '—'} <small>/ download</small></div>
+                    <ul>
+                      {meta.features.map((feature) => (
+                        <li key={feature}><Icon name="check" />{feature}</li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="landing-section landing-faq" aria-labelledby="faq-title">
+            <div className="landing-section-heading">
+              <span className="section-index">05 / GOOD TO KNOW</span>
+              <h2 id="faq-title">Questions, answered.</h2>
+            </div>
+            <div className="landing-faq-grid">
+              {[
+                ['Does my spreadsheet get uploaded?', 'No. Your file is read and processed inside your browser. The server handles payments and the paid viewer only.'],
+                ['Can I try before paying?', 'Yes. Build and explore a complete dashboard preview for free. Payment is only needed to unlock downloads.'],
+                ['What files are supported?', 'Excel .xlsx and .xlsm files, plus CSV and TSV. Files can be up to 30 MB and 300,000 rows.'],
+              ].map(([q, a]) => (
+                <article key={q}><h3>{q}</h3><p>{a}</p></article>
+              ))}
+            </div>
+          </section>
+        </main>
+        <Footer />
+      </div>
     </div>
   );
 }
 
 export function Footer() {
   return (
-    <footer className="border-t border-black/10 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-ink2">
-        <span>
-          © {new Date().getFullYear()} {SITE.businessName}
-        </span>
-        <nav className="flex flex-wrap gap-4">
-          <a href="#/terms" className="hover:text-ink">
-            Terms
-          </a>
-          <a href="#/privacy" className="hover:text-ink">
-            Privacy
-          </a>
-          <a href="#/refund" className="hover:text-ink">
-            Refunds
-          </a>
-          <a href="#/contact" className="hover:text-ink">
-            Contact
-          </a>
+    <footer className="landing-footer">
+      <div className="landing-footer-inner">
+        <span>© {new Date().getFullYear()} {SITE.name} <small>· Made for clearer decisions.</small></span>
+        <nav aria-label="Legal">
+          <a href="#/terms">Terms</a>
+          <a href="#/privacy">Privacy</a>
+          <a href="#/refund">Refunds</a>
+          <a href="#/contact">Contact</a>
         </nav>
       </div>
     </footer>
