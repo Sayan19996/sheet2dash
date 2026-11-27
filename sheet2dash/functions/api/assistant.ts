@@ -5,6 +5,10 @@ const MODEL = 'gemini-3.5-flash-lite';
 const MAX_BODY_BYTES = 48_000;
 const MAX_MESSAGE_LENGTH = 1_000;
 const MAX_HISTORY = 6;
+const RATE_LIMIT = 10;
+const RATE_WINDOW_MS = 60_000;
+const MAX_RATE_BUCKETS = 2_048;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 const PLAN_SCHEMA = {
   type: 'OBJECT',
@@ -88,6 +92,21 @@ function boundedText(value: unknown, maxLength: number): string | null {
   return text ? text.slice(0, maxLength) : null;
 }
 
+function isRateLimited(ip: string, now = Date.now()): boolean {
+  for (const [key, bucket] of rateBuckets) {
+    if (bucket.resetAt <= now) rateBuckets.delete(key);
+  }
+  let bucket = rateBuckets.get(ip);
+  if (!bucket) {
+    if (rateBuckets.size >= MAX_RATE_BUCKETS) return true;
+    bucket = { count: 0, resetAt: now + RATE_WINDOW_MS };
+    rateBuckets.set(ip, bucket);
+  }
+  if (bucket.count >= RATE_LIMIT) return true;
+  bucket.count += 1;
+  return false;
+}
+
 function safeContext(value: unknown): Record<string, unknown> | null {
   if (!isRecord(value) || !['pivot', 'slicer', 'premium'].includes(String(value.dashboardType))) return null;
   const columns = Array.isArray(value.columns) ? value.columns.slice(0, 80).flatMap((column) => {
@@ -147,8 +166,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'Send a JSON request.' }, 415);
   }
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  const limit = await env.CHAT_RATE_LIMITER?.limit({ key: ip });
-  if (limit && !limit.success) return json({ error: 'Assistant request limit reached. Please try again in a minute.' }, 429);
+  if (isRateLimited(ip)) return json({ error: 'Assistant request limit reached. Please try again in a minute.' }, 429);
 
   const declaredLength = Number(request.headers.get('content-length') ?? 0);
   if (declaredLength > MAX_BODY_BYTES) return json({ error: 'Request is too large.' }, 413);

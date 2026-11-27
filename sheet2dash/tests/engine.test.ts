@@ -181,7 +181,9 @@ test('assistant endpoint keeps the Gemini key server-side and sends only bounded
   const { dataset } = buildDataset(sampleSheet(), 'private-sales.xlsx', 0);
   const context = buildAssistantContext(dataset, 'premium', defaultStates(dataset));
   const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
   globalThis.fetch = async (input, init) => {
+    fetchCount += 1;
     assert.equal(new URL(String(input)).hostname, 'generativelanguage.googleapis.com');
     assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'test-secret');
     assert.equal(String(input).includes('test-secret'), false);
@@ -195,23 +197,26 @@ test('assistant endpoint keeps the Gemini key server-side and sends only bounded
     }), { status: 200 });
   };
   try {
-    const request = new Request('https://sheet2dash.test/api/assistant', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.1' },
-      body: JSON.stringify({ message: 'Switch to dark mode', context, history: [] }),
-    });
-    const response = await assistantRequest({
-      request,
-      env: {
-        RAZORPAY_KEY_ID: '',
-        RAZORPAY_KEY_SECRET: '',
-        TOKEN_SECRET: '',
-        GEMINI_API_KEY: 'test-secret',
-        CHAT_RATE_LIMITER: { limit: async () => ({ success: true }) },
-      },
+    const env = {
+      RAZORPAY_KEY_ID: '',
+      RAZORPAY_KEY_SECRET: '',
+      TOKEN_SECRET: '',
+      GEMINI_API_KEY: 'test-secret',
+    };
+    const send = () => assistantRequest({
+      request: new Request('https://sheet2dash.test/api/assistant', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.1' },
+        body: JSON.stringify({ message: 'Switch to dark mode', context, history: [] }),
+      }),
+      env,
     } as Parameters<typeof assistantRequest>[0]);
+    const response = await send();
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { plan: { reply: 'Updated.', changes: { theme: 'dark' } } });
+    for (let i = 0; i < 9; i += 1) assert.equal((await send()).status, 200);
+    assert.equal((await send()).status, 429);
+    assert.equal(fetchCount, 10);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -42,7 +42,7 @@ The optional dashboard chat uses Google's Gemini 3.5 Flash-Lite free tier. Creat
 npx wrangler pages secret put GEMINI_API_KEY --project-name sheet2dash
 ```
 
-The API is proxied through `/api/assistant`, uses a per-IP Cloudflare rate limit, and applies only validated dashboard-setting changes. The rate-limit namespace ID in `wrangler.toml` must be unique in your Cloudflare account; change it if already in use. Before the first request, users must consent to sending their prompt, column names/types, and dashboard settings to Google. Spreadsheet rows and unique values are not included in the assistant context. Google's free-tier terms may allow submitted prompts to be used to improve its products; users should not include sensitive information. Free-tier availability and request limits are controlled by Google and may change.
+The API is proxied through `/api/assistant`, applies only validated dashboard-setting changes, and has a best-effort in-memory limit of 10 requests per IP per minute per Pages Function instance. For stronger protection, configure a Cloudflare WAF rate-limiting rule for `/api/assistant`. Before the first request, users must consent to sending their prompt, column names/types, and dashboard settings to Google. Spreadsheet rows and unique values are not included in the assistant context. Google's free-tier terms may allow submitted prompts to be used to improve its products; users should not include sensitive information. Free-tier availability and request limits are controlled by Google and may change.
 
 ## Search engine indexing
 

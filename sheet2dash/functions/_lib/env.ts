@@ -9,7 +9,6 @@ export interface Env {
   PRICE_PREMIUM?: string;
   TOKEN_TTL_MINUTES?: string;
   GEMINI_API_KEY?: string;
-  CHAT_RATE_LIMITER?: RateLimit;
   ORDERS?: KVNamespace;
 }
 
