@@ -66,7 +66,7 @@ const PLAN_SCHEMA = {
             scatterDim: { type: 'STRING' },
             paretoDim: { type: 'STRING' },
             measure2: { type: 'STRING' },
-            topN: { type: 'INTEGER', enum: [5, 10, 15, 20] },
+            topN: { type: 'INTEGER', description: 'Choose one of 5, 10, 15, or 20.' },
           },
         },
       },
@@ -212,9 +212,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (!response.ok) {
-    console.error('Gemini assistant request returned status', response.status);
+    const errorBody: unknown = await response.json().catch(() => null);
+    const providerError = isRecord(errorBody) && isRecord(errorBody.error) ? errorBody.error : null;
+    console.error('Gemini assistant request returned status', response.status, {
+      providerStatus: boundedText(providerError?.status, 80),
+      providerMessage: boundedText(providerError?.message, 300),
+    });
     if (response.status === 429) return json({ error: 'Gemini free-tier limit reached. Please try again later.' }, 429);
-    if (response.status === 400 || response.status === 403) return json({ error: 'Gemini rejected the request. Check the API key and model access.' }, 502);
+    if (response.status === 400) return json({ error: 'Gemini rejected the request format. Please try again.' }, 502);
+    if (response.status === 403) return json({ error: 'The Gemini API key does not have access to this model.' }, 502);
     return json({ error: 'Gemini is temporarily unavailable. Please try again.' }, 502);
   }
 

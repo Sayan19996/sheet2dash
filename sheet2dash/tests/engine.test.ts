@@ -192,6 +192,10 @@ test('assistant endpoint keeps the Gemini key server-side and sends only bounded
     assert.equal(serialized.includes('private-sales.xlsx'), false);
     assert.equal(serialized.includes('West'), false);
     assert.equal(serialized.includes('North'), false);
+    assert.deepEqual(sent.generationConfig.responseSchema.properties.changes.properties.premium.properties.topN, {
+      type: 'INTEGER',
+      description: 'Choose one of 5, 10, 15, or 20.',
+    });
     return new Response(JSON.stringify({
       candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Updated.', changes: { theme: 'dark' } }) }] } }],
     }), { status: 200 });
